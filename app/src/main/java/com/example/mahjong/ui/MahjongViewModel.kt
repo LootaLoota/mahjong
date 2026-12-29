@@ -501,6 +501,7 @@ class MahjongViewModel(application: Application) : AndroidViewModel(application)
                 serverDiscards[discardSeat].removeAt(serverDiscards[discardSeat].lastIndex)
                 serverHands[claimSeat].add(discardTile)
                 serverHands[claimSeat].sortBy { it.ordinal }
+                _uiState.update { it.copy(lastDiscardSeat = null, lastDiscardTile = null) }
                 settleWinOnServer(
                     winnerSeat = claimSeat,
                     discarderSeat = discardSeat,
@@ -519,6 +520,8 @@ class MahjongViewModel(application: Application) : AndroidViewModel(application)
                 _uiState.update {
                     it.copy(
                         currentTurnSeat = claimSeat,
+                        lastDiscardSeat = null,
+                        lastDiscardTile = null,
                         statusBanner = "${it.seats[claimSeat].name} called Kong!"
                     )
                 }
@@ -533,6 +536,8 @@ class MahjongViewModel(application: Application) : AndroidViewModel(application)
                 _uiState.update {
                     it.copy(
                         currentTurnSeat = claimSeat,
+                        lastDiscardSeat = null,
+                        lastDiscardTile = null,
                         statusBanner = "${it.seats[claimSeat].name} called Pong!"
                     )
                 }
@@ -555,6 +560,8 @@ class MahjongViewModel(application: Application) : AndroidViewModel(application)
                 _uiState.update {
                     it.copy(
                         currentTurnSeat = claimSeat,
+                        lastDiscardSeat = null,
+                        lastDiscardTile = null,
                         statusBanner = "${it.seats[claimSeat].name} called Chow!"
                     )
                 }

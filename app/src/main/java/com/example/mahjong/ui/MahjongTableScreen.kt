@@ -7,6 +7,11 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,13 +26,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -555,7 +565,7 @@ private fun TableScreen(
                 )
             }
 
-            // Center Discard Pool + Status
+            // Center Discard Pools (4 seat-oriented 6-per-row chronological grids) + Status
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -568,34 +578,60 @@ private fun TableScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.SpaceBetween
                 ) {
-                    // Top & Left/Right discards combined cleanly
-                    val allDiscards = buildList {
-                        for (s in listOf(top, left, right, me)) {
-                            val list = state.discardsPerSeat.getOrElse(s) { emptyList() }
-                            list.forEachIndexed { idx, t ->
-                                val isLatest = (s == state.lastDiscardSeat && idx == list.lastIndex && t == state.lastDiscardTile)
-                                add(t to isLatest)
-                            }
-                        }
+                    // Top seat discard river
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DiscardRiverGrid(
+                            label = state.seats.getOrNull(top)?.name ?: "Top",
+                            discards = state.discardsPerSeat.getOrElse(top) { emptyList() },
+                            isLatestSeat = (state.lastDiscardSeat == top),
+                            lastDiscardTile = state.lastDiscardTile,
+                            showCornerIndex = state.showCornerIndex
+                        )
                     }
 
+                    // Middle row: Left seat river | Right seat river
                     Row(
                         modifier = Modifier
+                            .weight(1f)
                             .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            .verticalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        allDiscards.forEach { (tile, isLatest) ->
-                            MahjongTileView(
-                                tile = tile,
-                                width = 26.dp,
-                                height = 36.dp,
-                                highlighted = isLatest,
-                                showCornerIndex = state.showCornerIndex
-                            )
-                        }
+                        DiscardRiverGrid(
+                            label = state.seats.getOrNull(left)?.name ?: "Left",
+                            discards = state.discardsPerSeat.getOrElse(left) { emptyList() },
+                            isLatestSeat = (state.lastDiscardSeat == left),
+                            lastDiscardTile = state.lastDiscardTile,
+                            showCornerIndex = state.showCornerIndex
+                        )
+                        DiscardRiverGrid(
+                            label = state.seats.getOrNull(right)?.name ?: "Right",
+                            discards = state.discardsPerSeat.getOrElse(right) { emptyList() },
+                            isLatestSeat = (state.lastDiscardSeat == right),
+                            lastDiscardTile = state.lastDiscardTile,
+                            showCornerIndex = state.showCornerIndex
+                        )
                     }
 
+                    // Bottom (Me) seat discard river
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        DiscardRiverGrid(
+                            label = state.seats.getOrNull(me)?.name ?: "You",
+                            discards = state.discardsPerSeat.getOrElse(me) { emptyList() },
+                            isLatestSeat = (state.lastDiscardSeat == me),
+                            lastDiscardTile = state.lastDiscardTile,
+                            showCornerIndex = state.showCornerIndex
+                        )
+                    }
+
+                    // Waiting hint & status banner
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -699,6 +735,99 @@ private fun TableScreen(
                         showCornerIndex = state.showCornerIndex,
                         onClick = { onTileClick(idx) }
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiscardRiverGrid(
+    label: String,
+    discards: List<TileType>,
+    isLatestSeat: Boolean,
+    lastDiscardTile: TileType?,
+    showCornerIndex: Boolean
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "latestDiscardPulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.9f,
+        targetValue = 1.2f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(550),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0x22000000))
+            .padding(horizontal = 5.dp, vertical = 3.dp)
+    ) {
+        Text(
+            text = label,
+            color = Color(0xCCFFFFFF),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (discards.isEmpty()) {
+            Spacer(modifier = Modifier.height(28.dp))
+        } else {
+            val rows = discards.chunked(6)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                rows.forEachIndexed { rowIdx, rowTiles ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        rowTiles.forEachIndexed { colIdx, tile ->
+                            val flatIndex = rowIdx * 6 + colIdx
+                            val isLatest = isLatestSeat &&
+                                flatIndex == discards.lastIndex &&
+                                tile == lastDiscardTile
+
+                            Box(
+                                modifier = Modifier
+                                    .zIndex(if (isLatest) 2f else 0f)
+                                    .then(
+                                        if (isLatest) {
+                                            Modifier.graphicsLayer {
+                                                scaleX = 1.16f
+                                                scaleY = 1.16f
+                                            }
+                                        } else {
+                                            Modifier
+                                        }
+                                    ),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                MahjongTileView(
+                                    tile = tile,
+                                    width = 21.dp,
+                                    height = 29.dp,
+                                    highlighted = isLatest,
+                                    showCornerIndex = showCornerIndex
+                                )
+                                if (isLatest) {
+                                    Box(
+                                        modifier = Modifier
+                                            .offset(y = (-6).dp)
+                                            .graphicsLayer {
+                                                scaleX = pulseScale
+                                                scaleY = pulseScale
+                                            }
+                                            .size(8.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFFFCA28))
+                                            .border(1.dp, Color(0xFF5D4037), CircleShape)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
