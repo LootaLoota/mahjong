@@ -18,6 +18,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -503,8 +504,8 @@ private fun TableScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         // Top HUD + Top Opponent
         Row(
@@ -551,10 +552,10 @@ private fun TableScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.width(125.dp), contentAlignment = Alignment.CenterStart) {
+            Box(modifier = Modifier.width(104.dp), contentAlignment = Alignment.CenterStart) {
                 OpponentBadge(
                     seat = state.seats.getOrNull(left),
                     handCount = state.handCounts.getOrElse(left) { 0 },
@@ -570,9 +571,9 @@ private fun TableScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x33000000))
-                    .padding(6.dp)
+                    .padding(4.dp)
             ) {
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -673,7 +674,7 @@ private fun TableScreen(
                 }
             }
 
-            Box(modifier = Modifier.width(125.dp), contentAlignment = Alignment.CenterEnd) {
+            Box(modifier = Modifier.width(104.dp), contentAlignment = Alignment.CenterEnd) {
                 OpponentBadge(
                     seat = state.seats.getOrNull(right),
                     handCount = state.handCounts.getOrElse(right) { 0 },
@@ -694,47 +695,56 @@ private fun TableScreen(
             onClaimResponse = onClaimResponse
         )
 
-        // Bottom: My Exposed Melds + My Interactive 13/14-tile Hand
-        Row(
+        // Bottom: My Exposed Melds + My Interactive 13/14-tile Hand (dynamically sized to full width)
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.Bottom
+                .padding(bottom = 1.dp)
         ) {
             val myMelds = state.meldsPerSeat.getOrElse(me) { emptyList() }
-            if (myMelds.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    myMelds.forEach { meld ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-                            meld.tiles.forEach { t ->
-                                MahjongTileView(
-                                    tile = t,
-                                    width = 24.dp,
-                                    height = 34.dp,
-                                    showCornerIndex = state.showCornerIndex
-                                )
+            val meldTileCount = myMelds.sumOf { it.tiles.size }
+            val totalUnits = state.localHand.size.coerceAtLeast(13) + meldTileCount * 0.72f
+            val tileW = ((maxWidth - 32.dp) / (totalUnits + 0.5f)).coerceIn(34.dp, 56.dp)
+            val tileH = tileW * 1.38f
+            val meldW = (tileW * 0.72f).coerceIn(24.dp, 36.dp)
+            val meldH = meldW * 1.38f
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                if (myMelds.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        myMelds.forEach { meld ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                meld.tiles.forEach { t ->
+                                    MahjongTileView(
+                                        tile = t,
+                                        width = meldW,
+                                        height = meldH,
+                                        showCornerIndex = state.showCornerIndex
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally)
-            ) {
-                state.localHand.forEachIndexed { idx, tile ->
-                    MahjongTileView(
-                        tile = tile,
-                        width = 36.dp,
-                        height = 50.dp,
-                        selected = state.selectedTileIndex == idx,
-                        showCornerIndex = state.showCornerIndex,
-                        onClick = { onTileClick(idx) }
-                    )
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally)
+                ) {
+                    state.localHand.forEachIndexed { idx, tile ->
+                        MahjongTileView(
+                            tile = tile,
+                            width = tileW,
+                            height = tileH,
+                            selected = state.selectedTileIndex == idx,
+                            showCornerIndex = state.showCornerIndex,
+                            onClick = { onTileClick(idx) }
+                        )
+                    }
                 }
             }
         }
@@ -806,8 +816,8 @@ private fun DiscardRiverGrid(
                             ) {
                                 MahjongTileView(
                                     tile = tile,
-                                    width = 21.dp,
-                                    height = 29.dp,
+                                    width = 25.dp,
+                                    height = 35.dp,
                                     highlighted = isLatest,
                                     showCornerIndex = showCornerIndex
                                 )
@@ -873,7 +883,7 @@ private fun OpponentBadge(
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 melds.take(2).forEach { m ->
                     m.tiles.take(3).forEach { t ->
-                        MahjongTileView(tile = t, width = 14.dp, height = 20.dp, showCornerIndex = showCornerIndex)
+                        MahjongTileView(tile = t, width = 18.dp, height = 25.dp, showCornerIndex = showCornerIndex)
                     }
                 }
             }

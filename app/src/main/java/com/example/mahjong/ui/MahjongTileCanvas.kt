@@ -42,7 +42,7 @@ fun MahjongTileView(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val liftOffset = if (selected) (-8).dp else 0.dp
+    val liftOffset = if (selected) (-10).dp else 0.dp
     Box(
         modifier = modifier
             .offset(y = liftOffset)
@@ -155,16 +155,16 @@ private fun DrawScope.drawWanTile(rank: Int, w: Float, h: Float) {
     drawCenteredText(
         text = numerals[rank],
         cx = w / 2f,
-        cy = h * 0.36f,
-        textSize = h * 0.36f,
+        cy = h * 0.34f,
+        textSize = h * 0.42f,
         color = MahjongInk,
         bold = true
     )
     drawCenteredText(
         text = "萬",
         cx = w / 2f,
-        cy = h * 0.74f,
-        textSize = h * 0.34f,
+        cy = h * 0.75f,
+        textSize = h * 0.40f,
         color = MahjongRed,
         bold = true
     )
@@ -182,7 +182,7 @@ private fun DrawScope.drawWindTile(tile: TileType, w: Float, h: Float) {
         text = ch,
         cx = w / 2f,
         cy = h * 0.54f,
-        textSize = h * 0.52f,
+        textSize = h * 0.62f,
         color = MahjongBlue,
         bold = true
     )
@@ -190,15 +190,15 @@ private fun DrawScope.drawWindTile(tile: TileType, w: Float, h: Float) {
 
 private fun DrawScope.drawDragonTile(tile: TileType, w: Float, h: Float) {
     when (tile) {
-        TileType.DRAGON_RED -> drawCenteredText("中", w / 2f, h * 0.54f, h * 0.54f, MahjongRed, true)
-        TileType.DRAGON_GREEN -> drawCenteredText("發", w / 2f, h * 0.54f, h * 0.52f, MahjongGreen, true)
+        TileType.DRAGON_RED -> drawCenteredText("中", w / 2f, h * 0.54f, h * 0.64f, MahjongRed, true)
+        TileType.DRAGON_GREEN -> drawCenteredText("發", w / 2f, h * 0.54f, h * 0.62f, MahjongGreen, true)
         TileType.DRAGON_WHITE -> {
             drawRoundRect(
                 color = MahjongBlue,
-                topLeft = Offset(w * 0.2f, h * 0.16f),
-                size = Size(w * 0.6f, h * 0.68f),
+                topLeft = Offset(w * 0.16f, h * 0.13f),
+                size = Size(w * 0.68f, h * 0.74f),
                 cornerRadius = CornerRadius(w * 0.08f, w * 0.08f),
-                style = Stroke(width = w * 0.07f)
+                style = Stroke(width = w * 0.095f)
             )
         }
         else -> Unit
@@ -222,9 +222,9 @@ private fun DrawScope.drawDotTile(rank: Int, w: Float, h: Float) {
         )
     }
     val r = when (rank) {
-        1 -> w * 0.26f
-        2, 3, 4 -> w * 0.13f
-        else -> w * 0.095f
+        1 -> w * 0.32f
+        2, 3, 4 -> w * 0.16f
+        else -> w * 0.118f
     }
     positions.forEachIndexed { idx, (px, py) ->
         val c = when {
@@ -242,27 +242,27 @@ private fun DrawScope.drawDotTile(rank: Int, w: Float, h: Float) {
 private fun DrawScope.drawBamTile(rank: Int, w: Float, h: Float) {
     if (rank == 1) {
         // Stylized 1-bamboo emblem
-        drawCircle(color = MahjongGreen, radius = w * 0.22f, center = Offset(w * 0.5f, h * 0.52f))
-        drawCircle(color = MahjongRed, radius = w * 0.09f, center = Offset(w * 0.5f, h * 0.52f))
+        drawCircle(color = MahjongGreen, radius = w * 0.27f, center = Offset(w * 0.5f, h * 0.52f))
+        drawCircle(color = MahjongRed, radius = w * 0.11f, center = Offset(w * 0.5f, h * 0.52f))
         drawLine(
             color = MahjongGreen,
-            start = Offset(w * 0.5f, h * 0.2f),
-            end = Offset(w * 0.5f, h * 0.82f),
-            strokeWidth = w * 0.1f
+            start = Offset(w * 0.5f, h * 0.14f),
+            end = Offset(w * 0.5f, h * 0.88f),
+            strokeWidth = w * 0.125f
         )
         return
     }
     val cols = if (rank <= 4) 2 else 3
     val rows = (rank + cols - 1) / cols
-    val stickW = w * 0.11f
-    val stickH = (h * 0.68f) / rows
+    val stickW = w * 0.145f
+    val stickH = (h * 0.76f) / rows
     var drawn = 0
     for (row in 0 until rows) {
         for (col in 0 until cols) {
             if (drawn >= rank) break
-            val x = w * (0.24f + col * (0.52f / (cols - 1).coerceAtLeast(1)))
-            val yTop = h * 0.16f + row * stickH + stickH * 0.12f
-            val yBot = yTop + stickH * 0.72f
+            val x = w * (0.22f + col * (0.56f / (cols - 1).coerceAtLeast(1)))
+            val yTop = h * 0.12f + row * stickH + stickH * 0.10f
+            val yBot = yTop + stickH * 0.76f
             val color = if (drawn % 4 == 0 && rank >= 5) MahjongRed else MahjongGreen
             drawLine(
                 color = color,
