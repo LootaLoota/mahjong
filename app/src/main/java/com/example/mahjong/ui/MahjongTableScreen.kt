@@ -535,19 +535,49 @@ private fun TableScreen(
                 showCornerIndex = state.showCornerIndex
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onOpenScores) { Text("Scores", color = Color.White, fontSize = 12.sp) }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Scores",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0x33FFFFFF))
+                        .clickable { onOpenScores() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
                 if (state.appMode != AppMode.BLUETOOTH_GUEST) {
-                    TextButton(onClick = onNewRound) { Text("New Round", color = Color.White, fontSize = 12.sp) }
+                    Text(
+                        text = "New Round",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0x33FFFFFF))
+                            .clickable { onNewRound() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
                 }
-                IconButton(onClick = onOpenSettings, modifier = Modifier.size(30.dp)) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onOpenSettings, modifier = Modifier.size(26.dp)) {
+                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White, modifier = Modifier.size(16.dp))
                 }
-                TextButton(onClick = onMenu) { Text("Menu", color = Color(0xFFFFCDD2), fontSize = 12.sp) }
+                Text(
+                    text = "Menu",
+                    color = Color(0xFFFFCDD2),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0x33FFCDD2))
+                        .clickable { onMenu() }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
             }
         }
 
-        // Middle: Left Opponent | Center Discard Pool | Right Opponent
+        // Middle: Left Opponent | Center Discard Pools (Left | Top+You | Right) | Right Opponent
         Row(
             modifier = Modifier
                 .weight(1f)
@@ -555,7 +585,7 @@ private fun TableScreen(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.width(104.dp), contentAlignment = Alignment.CenterStart) {
+            Box(modifier = Modifier.width(96.dp), contentAlignment = Alignment.CenterStart) {
                 OpponentBadge(
                     seat = state.seats.getOrNull(left),
                     handCount = state.handCounts.getOrElse(left) { 0 },
@@ -566,41 +596,29 @@ private fun TableScreen(
                 )
             }
 
-            // Center Discard Pools (4 seat-oriented 6-per-row chronological grids) + Status
-            Box(
+            // Center Discard Pools: 3-column layout so Left & Right get full height and Top & You split cleanly
+            Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0x33000000))
-                    .padding(4.dp)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.SpaceBetween
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Top seat discard river
+                    // Left seat discard river (full vertical height)
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        DiscardRiverGrid(
-                            label = state.seats.getOrNull(top)?.name ?: "Top",
-                            discards = state.discardsPerSeat.getOrElse(top) { emptyList() },
-                            isLatestSeat = (state.lastDiscardSeat == top),
-                            lastDiscardTile = state.lastDiscardTile,
-                            showCornerIndex = state.showCornerIndex
-                        )
-                    }
-
-                    // Middle row: Left seat river | Right seat river
-                    Row(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth()
-                            .verticalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.CenterStart
                     ) {
                         DiscardRiverGrid(
                             label = state.seats.getOrNull(left)?.name ?: "Left",
@@ -609,6 +627,53 @@ private fun TableScreen(
                             lastDiscardTile = state.lastDiscardTile,
                             showCornerIndex = state.showCornerIndex
                         )
+                    }
+
+                    // Center column: Top seat river above Bottom (You) seat river
+                    Column(
+                        modifier = Modifier
+                            .weight(1.05f)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            DiscardRiverGrid(
+                                label = state.seats.getOrNull(top)?.name ?: "Top",
+                                discards = state.discardsPerSeat.getOrElse(top) { emptyList() },
+                                isLatestSeat = (state.lastDiscardSeat == top),
+                                lastDiscardTile = state.lastDiscardTile,
+                                showCornerIndex = state.showCornerIndex
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
+                            DiscardRiverGrid(
+                                label = state.seats.getOrNull(me)?.name ?: "You",
+                                discards = state.discardsPerSeat.getOrElse(me) { emptyList() },
+                                isLatestSeat = (state.lastDiscardSeat == me),
+                                lastDiscardTile = state.lastDiscardTile,
+                                showCornerIndex = state.showCornerIndex
+                            )
+                        }
+                    }
+
+                    // Right seat discard river (full vertical height)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.CenterEnd
+                    ) {
                         DiscardRiverGrid(
                             label = state.seats.getOrNull(right)?.name ?: "Right",
                             discards = state.discardsPerSeat.getOrElse(right) { emptyList() },
@@ -617,22 +682,10 @@ private fun TableScreen(
                             showCornerIndex = state.showCornerIndex
                         )
                     }
+                }
 
-                    // Bottom (Me) seat discard river
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        DiscardRiverGrid(
-                            label = state.seats.getOrNull(me)?.name ?: "You",
-                            discards = state.discardsPerSeat.getOrElse(me) { emptyList() },
-                            isLatestSeat = (state.lastDiscardSeat == me),
-                            lastDiscardTile = state.lastDiscardTile,
-                            showCornerIndex = state.showCornerIndex
-                        )
-                    }
-
-                    // Waiting hint & status banner
+                // Compact Waiting hint & status banner
+                if (state.waitingTiles.isNotEmpty() || state.statusBanner != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -641,18 +694,18 @@ private fun TableScreen(
                         if (state.waitingTiles.isNotEmpty()) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(6.dp))
                                     .background(Color(0xAA000000))
-                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .padding(horizontal = 5.dp, vertical = 1.dp)
                             ) {
-                                Text("Waiting:", color = Color(0xFFFFD54F), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Waiting:", color = Color(0xFFFFD54F), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 state.waitingTiles.take(5).forEach { wt ->
                                     MahjongTileView(
                                         tile = wt,
-                                        width = 18.dp,
-                                        height = 25.dp,
+                                        width = 16.dp,
+                                        height = 22.dp,
                                         showCornerIndex = state.showCornerIndex
                                     )
                                 }
@@ -665,7 +718,7 @@ private fun TableScreen(
                             Text(
                                 text = state.statusBanner,
                                 color = Color(0xFFFFF59D),
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.clickable { onDismissBanner() }
                             )
@@ -674,7 +727,7 @@ private fun TableScreen(
                 }
             }
 
-            Box(modifier = Modifier.width(104.dp), contentAlignment = Alignment.CenterEnd) {
+            Box(modifier = Modifier.width(96.dp), contentAlignment = Alignment.CenterEnd) {
                 OpponentBadge(
                     seat = state.seats.getOrNull(right),
                     handCount = state.handCounts.getOrElse(right) { 0 },
@@ -774,8 +827,7 @@ private fun DiscardRiverGrid(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0x22000000))
+            .background(Color(0x22000000), RoundedCornerShape(6.dp))
             .padding(horizontal = 5.dp, vertical = 3.dp)
     ) {
         Text(
@@ -787,10 +839,15 @@ private fun DiscardRiverGrid(
             overflow = TextOverflow.Ellipsis
         )
         if (discards.isEmpty()) {
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
         } else {
             val rows = discards.chunked(6)
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 5.dp, bottom = 2.dp, start = 2.dp, end = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
                 rows.forEachIndexed { rowIdx, rowTiles ->
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         rowTiles.forEachIndexed { colIdx, tile ->
@@ -805,8 +862,8 @@ private fun DiscardRiverGrid(
                                     .then(
                                         if (isLatest) {
                                             Modifier.graphicsLayer {
-                                                scaleX = 1.16f
-                                                scaleY = 1.16f
+                                                scaleX = 1.15f
+                                                scaleY = 1.15f
                                             }
                                         } else {
                                             Modifier
@@ -816,8 +873,8 @@ private fun DiscardRiverGrid(
                             ) {
                                 MahjongTileView(
                                     tile = tile,
-                                    width = 25.dp,
-                                    height = 35.dp,
+                                    width = 23.dp,
+                                    height = 32.dp,
                                     highlighted = isLatest,
                                     showCornerIndex = showCornerIndex
                                 )
